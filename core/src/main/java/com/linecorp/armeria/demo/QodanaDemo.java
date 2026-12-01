@@ -6,18 +6,12 @@ import java.util.List;
 public final class QodanaDemo {
 
     public boolean isEmpty(List<String> values) {
-        if (values.isEmpty()) {
-            return true;
-        } else {
-            return false;
-        }
+        return values.isEmpty();
     }
 
     public String concatenate(String first, String second) {
-        return new StringBuilder()
-                .append(first)
-                .append(second)
-                .toString();
+        return first +
+                second;
     }
 
     public boolean isValid(String value) {
