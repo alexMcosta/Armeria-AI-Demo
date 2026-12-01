@@ -3,9 +3,12 @@
 ####################################################################################################################
 
 version: "1.0"
+
 linter: qodana-jvm
+
 profile:
   name: qodana.recommended
+
 include:
   - name: CheckDependencyLicenses
 
