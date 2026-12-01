@@ -1,6 +1,5 @@
 package com.linecorp.armeria.demo;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class QodanaDemo {
@@ -18,11 +17,10 @@ public final class QodanaDemo {
         if (value == null) {
             return false;
         }
-        return value != null;
+        return true;
     }
 
     public int getLength(String value) {
-        String copy = value;
-        return copy.length();
+        return value.length();
     }
 }
