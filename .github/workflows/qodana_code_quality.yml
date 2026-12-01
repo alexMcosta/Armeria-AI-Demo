@@ -1,29 +1,68 @@
 name: Qodana
+
 on:
-  workflow_dispatch:
   pull_request:
+  workflow_dispatch:
   push:
-    branches: # Specify your branches here
-      - main # The 'main' branch
-      - demo/base
+    branches:
+      - main
 
 jobs:
   qodana:
     runs-on: ubuntu-latest
+
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
       checks: write
+
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}  # to check out the actual pull request commit, not the merge commit
-          fetch-depth: 0  # a full history is required for pull request analysis
-      - name: 'Qodana Scan'
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Determine Git revision range
+        id: revisions
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+
+          HEAD_SHA=$(git rev-parse HEAD)
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            BASE_SHA=$(git merge-base "$PR_BASE_SHA" "$HEAD_SHA")
+
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            BASE_SHA="$BEFORE_SHA"
+
+          else
+            BASE_SHA=$(git merge-base "origin/$DEFAULT_BRANCH" "$HEAD_SHA")
+          fi
+
+          git cat-file -e "${BASE_SHA}^{commit}"
+
+          echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+          echo "Diff start: $BASE_SHA"
+          echo "Diff end:   $HEAD_SHA"
+
+          git diff --stat "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Qodana Incremental Scan
         uses: JetBrains/qodana-action@v2026.1
         with:
           pr-mode: false
-          args: --baseline baseline.sarif.json
+          args: >-
+            --diff-start=${{ steps.revisions.outputs.base }}
+            --diff-end=${{ steps.revisions.outputs.head }}
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
-          QODANA_ENDPOINT: 'https://qodana.cloud'
+          QODANA_ENDPOINT: https://qodana.cloud
